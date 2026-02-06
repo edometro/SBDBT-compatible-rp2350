@@ -53,7 +53,7 @@ uint8_t instance = 0;
 // SBDBT互換UART設定（TXのみ使用、デフォルト2400bps）。
 // ピンは他と競合しないようにGPIO4(TX), GPIO5(RX)を使用。
 #define SBDBT_SERIAL Serial1
-#define SBDBT_BAUD   2400
+#define SBDBT_BAUD   115200
 
 // HIDレポート解析
 void parseDS4Report(const uint8_t* report, uint16_t len) {
@@ -145,26 +145,26 @@ void sendSBDBTPacket() {
     btn2 |= (ds.cross    ? 0x40 : 0);
     btn2 |= (ds.square   ? 0x80 : 0);
 
-    // スティックをSBDBT形式(0-127, 中央64)に縮小
+    // TEXNITIS_PS3互換: 0-127, 中央64
     auto clamp7 = [](int v) -> uint8_t {
         if (v < -128) v = -128;
         if (v > 127) v = 127;
         return (uint8_t)((v + 128) >> 1);  // -128..127 -> 0..127
     };
 
-    uint8_t rx = clamp7(ds.rx);
-    uint8_t ry = clamp7(ds.ry);
     uint8_t lx = clamp7(ds.lx);
     uint8_t ly = clamp7(ds.ly);
+    uint8_t rx = clamp7(ds.rx);
+    uint8_t ry = clamp7(ds.ry);
 
     uint8_t packet[8];
     packet[0] = 0x80;
     packet[1] = btn1;
     packet[2] = btn2;
-    packet[3] = rx;
-    packet[4] = ry;
-    packet[5] = lx;
-    packet[6] = ly;
+    packet[3] = lx;
+    packet[4] = ly;
+    packet[5] = rx;
+    packet[6] = ry;
     uint8_t sum = btn1 + btn2 + rx + ry + lx + ly;
     packet[7] = sum & 0x7F;
 
@@ -182,7 +182,7 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t idx, uint8_t const* desc_report,
     
     // レポート受信開始
     if (!tuh_hid_receive_report(dev_addr, idx)) {
-        Serial1.println("Failed to request report");
+        // SBDBT_SERIAL.println("Failed to request report");
     }
 }
 
@@ -225,7 +225,7 @@ void setup() {
     tuh_configure(1, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pio_cfg);
     tuh_init(1);
     
-    Serial1.println("USB Host initialized!");
+    // SBDBT_SERIAL.println("USB Host initialized!");
 }
 
 void loop() {
